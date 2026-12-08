@@ -5,7 +5,7 @@ _*.out
 *.log
 dist/
 build/
-*.spec
+# *.spec  # 打包配置纳入版本控制，便于克隆后复现构建
 .DS_Store
 
 # 临时调试文件

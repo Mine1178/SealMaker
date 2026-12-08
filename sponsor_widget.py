@@ -13,15 +13,15 @@
               command=lambda: show_sponsor_dialog(root)).pack()
 
 前置条件：
-    1. 项目里有 assets/alipay.jpg 和 assets/wechatpay.jpg
+    1. 项目里有 sponsors/alipay.jpg 和 sponsors/wechatpay.jpg
     2. 安装了 Pillow（pip install pillow）
-    3. PyInstaller 打包时加：--add-data "assets;assets"
+    3. PyInstaller 打包时加：--add-data "sponsors;sponsors"
 
 文件位置约定：
     sponsor_widget.py 放项目里任意位置，自动按以下顺序找码图：
-      - sys._MEIPASS/assets/alipay.jpg（PyInstaller 打包后）
-      - sponsor_widget.py 所在目录/../assets/alipay.jpg
-      - sponsor_widget.py 所在目录/assets/alipay.jpg
+      - sys._MEIPASS/sponsors/alipay.jpg（PyInstaller 打包后）
+      - sponsor_widget.py 所在目录/../sponsors/alipay.jpg
+      - 兼容旧目录名 assets/，作为本地回退
 """
 from __future__ import annotations
 
@@ -48,23 +48,22 @@ FONT_FAMILY = "Microsoft YaHei"
 
 
 def _find_asset(filename: str) -> Path | None:
-    """按优先级找资源文件。"""
+    """按优先级找资源文件。sponsors 为仓库跟踪目录，assets 作旧名兼容回退。"""
+    roots = ["sponsors", "assets"]
     # 1. PyInstaller 打包后
     if hasattr(sys, "_MEIPASS"):
-        p = Path(sys._MEIPASS) / "assets" / filename  # type: ignore[attr-defined]
-        if p.exists():
-            return p
-    # 2. 本文件上溯找 assets/
+        for r in roots:
+            p = Path(sys._MEIPASS) / r / filename  # type: ignore[attr-defined]
+            if p.exists():
+                return p
+    # 2. 本文件上溯找 sponsors/（兼容 assets/）
     here = Path(__file__).resolve().parent
-    candidates = [
-        here / "assets" / filename,
-        here.parent / "assets" / filename,
-        here.parent.parent / "assets" / filename,
-        Path.cwd() / "assets" / filename,
-    ]
-    for c in candidates:
-        if c.exists():
-            return c
+    dirs = [here, here.parent, here.parent.parent, Path.cwd()]
+    for d in dirs:
+        for r in roots:
+            c = d / r / filename
+            if c.exists():
+                return c
     return None
 
 
